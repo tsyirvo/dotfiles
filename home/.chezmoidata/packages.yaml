@@ -58,9 +58,9 @@ packages:
       # AI
       - mlx # Apple silicon ML libs
 
-    ## Cursor extensions (MacBook only) — installed by 23-install-cursor-extensions
+    ## Grok Build extensions (MacBook only) — installed by 23-install-grok-build-extensions
     # Additive: removing a line stops managing it, it does not uninstall.
-    cursor_extensions:
+    grok_build_extensions:
       - aaron-bond.better-comments
       - anysphere.cursorpyright
       - anysphere.remote-containers
@@ -96,7 +96,7 @@ packages:
     ## Casks — GUI apps (MacBook only)
     casks:
       # IDEs
-      - cursor # AI editor
+      - grok-build-app # AI editor (formerly Cursor)
       - zed # editor (config shipped via dot_config/zed)
       # Terminals
       - ghostty # terminal

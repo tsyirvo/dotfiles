@@ -25,6 +25,7 @@ Library/**
 {{ if .isMacbook }}
 !Library
 !Library/Application Support
+# Grok Build kept the Cursor data folder name.
 !Library/Application Support/Cursor
 !Library/Application Support/Cursor/User
 !Library/Application Support/Cursor/User/snippets

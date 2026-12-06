@@ -6,7 +6,7 @@ useDefault = true
 # Editor keybindings: `"key": "ctrl+shift+alt+down"` matches generic-api-key.
 # A real secret in this file still fails: only key chords are allowed.
 [[allowlists]]
-description = "Cursor keybinding chords are not API keys"
+description = "Grok Build keybinding chords are not API keys"
 condition = "AND"
 targetRules = ["generic-api-key"]
 paths = ['''Cursor/User/keybindings\.json$''']
