@@ -28,6 +28,8 @@ run = "bash -c 'actionlint && zizmor --strict-collection .github/workflows/'"
 run = "pinact run --update"                    # re-pin GH Action SHAs
 [tasks.fix-globals]
 run = "mise install"        # reproduce runtimes + globals
+[tasks."hex:capture"]   # live Hex settings -> home/.chezmoidata/hex.json
+run = "bash tasks/hex/capture.sh"
 [tasks.macos]
 run = "bash tasks/macos/defaults.sh"
 [tasks.test]

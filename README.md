@@ -101,7 +101,8 @@ Keys it does not list, such as `transcription_recents`, remain unchanged.
 Credentials, history, downloaded models, and runtime state stay outside the repository.
 
 Quit Hex before applying its settings file. OpenCode provider connections must be restored separately.
-To keep a change made in Hex, copy it into `home/.chezmoidata/hex.json`.
+To keep changes made in Hex, run `mise run hex:capture`. It copies the live settings into
+`home/.chezmoidata/hex.json`; review the diff and commit it.
 
 Run `python3 tasks/ci/test-hex-settings.py` to test restoration in temporary home directories.
 
