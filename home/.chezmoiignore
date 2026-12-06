@@ -59,6 +59,12 @@ Library/**
 .config/environment.d/***
 {{ end }}
 
+# ---- macbook-only: GitHub Packages token for client work. Temporary: delete this
+# block with conf.d/github-packages.fish and its README mention when the client ends --
+{{ if not .isMacbook }}
+.config/fish/conf.d/github-packages.fish
+{{ end }}
+
 # ---- Debian renames bat/fd → shims in ~/.local/bin, dev boxes only ------------
 {{ if not .isDevbox }}
 .local/bin/bat
