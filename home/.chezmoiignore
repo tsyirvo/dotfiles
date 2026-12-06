@@ -48,6 +48,12 @@ Library/**
 .config/rex/***
 {{ end }}
 
+# ---- macbook-only: Rancher Desktop for client work. Temporary: delete this block
+# with conf.d/rancher-desktop.fish and its README mention when the client ends ----
+{{ if not .isMacbook }}
+.config/fish/conf.d/rancher-desktop.fish
+{{ end }}
+
 # ---- Linux-only: systemd user env (mise shims on PATH for user services) -----
 {{ if .isDarwin }}
 .config/environment.d/***
