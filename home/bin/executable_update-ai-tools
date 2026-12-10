@@ -3,7 +3,7 @@
 # update-ai-tools — update every AI tool on this machine in one go.
 #
 #   brew casks    : claude, chatgpt, factory, tinybar (greedy: they self-update)
-#   mise tools    : claude-code, codex, opencode, droid, herdr, rtk
+#   mise tools    : claude-code, codex, opencode, droid, coderabbit, herdr, rtk
 #   herdr plugins : herdr plugin update
 #   native CLIs   : claude (Claude Code), droid (Factory) — only when no
 #                   package manager owns them
@@ -56,7 +56,7 @@ done
 
 # --- mise-managed tools -----------------------------------------------------
 # pi is mise-managed too, but pi-update upgrades it (below).
-for tool in claude-code npm:@openai/codex npm:@opencode/cli npm:droid herdr rtk; do
+for tool in claude-code npm:@openai/codex npm:@opencode/cli npm:droid npm:coderabbit herdr rtk; do
     if mise_has "$tool"; then
         header "Upgrading mise tool: $tool"
         mise -C "$HOME" upgrade "$tool"

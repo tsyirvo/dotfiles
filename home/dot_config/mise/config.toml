@@ -36,6 +36,7 @@ ctop = "latest"
 "npm:@openai/codex" = "latest"
 "npm:@opencode/cli" = { version = "latest", allow_builds = ["@opencode/cli"] } # postinstall links the platform binary
 "npm:droid" = "latest"
+"npm:coderabbit" = { version = "latest", allow_builds = ["coderabbit"] } # postinstall downloads the native binary
 "npm:agent-device" = "latest"
 "npm:typescript-language-server" = "latest"
 "npm:simlock" = "latest"
