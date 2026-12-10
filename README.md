@@ -149,13 +149,16 @@ remain in `conf.d/20-catppuccin-mocha.fish`.
 On a chezmoi-managed machine, run `pi-update`, or `update-ai-tools` to update all AI tools.
 The updater upgrades pi through mise using the global tool selection, so every project runs the
 same pi whatever its Node version. It then refreshes pi's extension packages and model catalogs,
-and last runs `bun run pi:sync` in tstack with tstack's own mise tools. That pins the harness's
-SDK devDependencies to the exact executable, regenerates the subagent tool lists from the updated
-packages, and runs tstack's `verify`. pi does not self-update the mise-owned executable.
+and last runs `bun run pi:sync-packages` and `bun run verify` in tstack with tstack's own mise tools.
+The sync pins the harness's SDK devDependencies to the exact executable and regenerates the subagent
+tool lists from the updated packages. pi does not self-update the mise-owned executable.
+
+Both commands show one status line per tool. The full output of each step is in
+`~/.local/state/update-ai-tools/`. A failed tool does not stop the others.
 
 The updater syncs the checkout `tstack root` reports, else `~/Developer/agentic/tstack`; override
-it with `TSTACK_DIR`. If absent, the harness sync is explicitly skipped. A sync/verify failure
-stops the updater. The sync can modify
+it with `TSTACK_DIR`. If absent, the harness sync is skipped. A sync/verify failure
+stops the pi update. The sync can modify
 tstack's `package.json`, `bun.lock` and `harnesses/pi/settings.json`; review and commit those
 changes there. `chezmoi apply` never runs this sync automatically. Restart running agents/panes and
 Herdr/tmux daemons after updating.
