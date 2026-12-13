@@ -6,6 +6,7 @@ install first; then do this **2-minute manual step** so ssh/etc. actually work:
 | Item                                 | Copy to                                          | Source                           |
 | ------------------------------------ | ------------------------------------------------ | -------------------------------- |
 | SSH keys (private + `.pub`)          | `~/.ssh/` (`id_ed25519`, `gitlab`, `hetzner`, …) | Mac (`scp -r`, USB) or 1Password |
+| simlock token for `agent-device-m1` | asked by `chezmoi init`, kept in `~/.config/chezmoi/chezmoi.toml` | the simlock host (M1) |
 | future tokens (`.npmrc`, cloud CLIs) | wherever the tool expects                        | 1Password                        |
 
 Then re-run `chezmoi apply` so any config that references them settles.

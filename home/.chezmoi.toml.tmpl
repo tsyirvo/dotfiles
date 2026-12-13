@@ -32,6 +32,12 @@
 {{-   $tailnet = promptStringOnce . "tailnet" "Tailnet domain, e.g. tail1234.ts.net (leave blank to skip)" "" -}}
 {{- end -}}
 
+{{- /* simlock token for agent-device-m1 (the M1's simulators over the tailnet) — machine-local, never committed */ -}}
+{{- $agentDeviceM1Token := default (default "" (index . "agentDeviceM1Token")) (env "DOTFILES_AGENT_DEVICE_M1_TOKEN") -}}
+{{- if and (eq $role "macbook") (ne $tailnet "") (eq $agentDeviceM1Token "") (stdinIsATTY) -}}
+{{-   $agentDeviceM1Token = promptStringOnce . "agentDeviceM1Token" "simlock token for agent-device-m1 (leave blank to skip)" "" -}}
+{{- end -}}
+
 [git]
     autoCommit = false
     autoPush = false
@@ -50,6 +56,7 @@
     gitName = {{ $gitName | quote }}
     gitEmail = {{ $gitEmail | quote }}
     tailnet = {{ $tailnet | quote }}
+    agentDeviceM1Token = {{ $agentDeviceM1Token | quote }}
 
     # Derived flags — use in templates, never re-derive inline.
     isDarwin  = {{ eq .chezmoi.os "darwin" }}
