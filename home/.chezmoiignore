@@ -55,6 +55,16 @@ Library/**
 .config/fish/conf.d/rancher-desktop.fish
 {{ end }}
 
+# ---- macbook-only: agent-device on the M1's simulators over the tailnet. The wrapper and its
+# config need the tailnet domain; the token file needs the simlock token. Both come from init ---
+{{ if or (not .isMacbook) (eq (default "" (index . "tailnet")) "") }}
+bin/agent-device-m1
+.config/agent-device/m1.json
+{{ end }}
+{{ if or (not .isMacbook) (eq (default "" (index . "tailnet")) "") (eq (default "" (index . "agentDeviceM1Token")) "") }}
+.config/agent-device/m1-token
+{{ end }}
+
 # ---- Linux-only: systemd user env (mise shims on PATH for user services) -----
 {{ if .isDarwin }}
 .config/environment.d/***

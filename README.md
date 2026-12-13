@@ -6,7 +6,7 @@ Personal dotfiles managed with [chezmoi](https://www.chezmoi.io). One repository
 
 | Class           | OS                                 | role      | Packages from                                                                                       |
 | --------------- | ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
-| MacBook Pro     | macOS (Apple Silicon)              | `macbook` | Homebrew (+ casks, + Mac App Store, + Nerd Fonts, + vendored DMGs); Grok Build (formerly Cursor) user config + extensions; Hex settings; Rex config (Lanes + Float links to `~/Developer/open-source`); AeroSpace + SketchyBar; Rancher Desktop `PATH` and GitHub Packages `NODE_AUTH_TOKEN` from `~/.npmrc` (client work, temporary) |
+| MacBook Pro     | macOS (Apple Silicon)              | `macbook` | Homebrew (+ casks, + Mac App Store, + Nerd Fonts, + vendored DMGs); Grok Build (formerly Cursor) user config + extensions; Hex settings; Rex config (Lanes + Float links to `~/Developer/open-source`); AeroSpace + SketchyBar; Rancher Desktop `PATH` and GitHub Packages `NODE_AUTH_TOKEN` from `~/.npmrc` (client work, temporary); `agent-device-m1` and its `~/.config/agent-device/` config, when the tailnet domain (and, for the token file, the simlock token) is set |
 | Omarchy desktop | Arch Linux + Hyprland              | `omarchy` | pacman + Omarchy's built-in package manager; shared Nerd Font; systemd user env (mise shims)        |
 | Dev box         | Debian/Ubuntu, headless (VM / VPS) | `devbox`  | apt + mise for modern CLIs; shared Nerd Font; `bat`/`fd` symlinks; systemd user env (mise shims)    |
 
@@ -41,7 +41,10 @@ those values only in the machine-local chezmoi config. For scripted installs, pr
 written to `.gitconfig`. chezmoi also asks once for your Tailscale tailnet domain (for example
 `tail1234.ts.net`, or `DOTFILES_TAILNET` for scripted installs). The domain is stored only in the
 machine-local chezmoi config and is used to build the Tailscale hosts in `~/.ssh/config`. If you leave it
-blank, those hosts are not written. Per-machine Git settings (signing key, `gpg.*`, `commit.gpgsign`) go in the
+blank, those hosts are not written. On a MacBook with a tailnet domain, chezmoi then asks once for the
+simlock token of `agent-device-m1` (`DOTFILES_AGENT_DEVICE_M1_TOKEN` for scripted installs). It is
+stored only in the machine-local chezmoi config (0600) and written to `~/.config/agent-device/m1-token`.
+If you leave it blank, that file is not written. Per-machine Git settings (signing key, `gpg.*`, `commit.gpgsign`) go in the
 unmanaged `~/.gitconfig.local`, included last — write them with `git config --file ~/.gitconfig.local`,
 never `--global`. On an existing machine, run `chezmoi init` interactively once after pulling
 this change, then run `chezmoi apply`.
