@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# TypeScript LSP for Claude Code. TS 7 has no tsserver.js, so it uses its native `tsc --lsp`.
+# Older versions use typescript-language-server.
+set -euo pipefail
+
+dir="$PWD"
+while [[ "$dir" != / ]]; do
+  pkg="$dir/node_modules/typescript/package.json"
+  if [[ -f "$pkg" ]]; then
+    major="$(sed -n 's/^ *"version": *"\([0-9]*\)\..*/\1/p' "$pkg" | head -1)"
+    if (( ${major:-0} >= 7 )) && [[ -x "$dir/node_modules/.bin/tsc" ]]; then
+      exec "$dir/node_modules/.bin/tsc" --lsp --stdio
+    fi
+    break
+  fi
+  dir="$(dirname "$dir")"
+done
+
+exec typescript-language-server --stdio
