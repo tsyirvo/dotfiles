@@ -177,7 +177,6 @@ packages:
       - imageoptim
       - clop # clipboard/compression
       - pika # color picker
-      - voiceink
       - anomalyco/tap/hex
 
     ## Fonts (casks, MacBook only; Linux uses the shared installer below)
