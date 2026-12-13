@@ -38,9 +38,56 @@ esac
 
 CONFIG="$HOME/.config/agent-device/m1.json"
 export AGENT_DEVICE_STATE_DIR="$HOME/.agent-device-m1" # M1 connections stay out of ~/.agent-device
+export AGENT_DEVICE_DAEMON_AUTH_TOKEN="${AGENT_DEVICE_DAEMON_AUTH_TOKEN:-$(tr -d '[:space:]' <"$TOKEN_FILE")}"
 
 if [[ ! -f "$AGENT_DEVICE_STATE_DIR/remote-connections/$AGENT_DEVICE_SESSION.json" ]]; then
   agent-device connect --remote-config "$CONFIG" --session "$AGENT_DEVICE_SESSION" >&2
+fi
+
+# Workaround for https://github.com/callstackincubator/simlock/issues/2282: simlock's bundled
+# agent-device proxy (0.21.43) drops x-agent-device-lease-id, so the 0.22 daemon refuses every
+# artifact download. Take the screenshot on the lease through simlock and fetch it from the lease's files.
+m1_screenshot() {
+  local out="${1:-screenshot.png}" connection lease key device name
+  connection="$AGENT_DEVICE_STATE_DIR/remote-connections/$AGENT_DEVICE_SESSION.json"
+  lease="$(jq -r '.leaseId // empty' "$connection")"
+  key="$(jq -r '.deviceKey // empty' "$connection")"
+  [[ -n "$lease" && -n "$key" ]] || { echo "screenshot: no leased device; run open first" >&2; return 1; }
+  device="${key##*:}"
+  name="shot-$$-$RANDOM.png"
+  local auth=(-H "authorization: Bearer $AGENT_DEVICE_DAEMON_AUTH_TOKEN")
+  local leases="${M1_URL%/agent-device}/leases/$lease"
+
+  run_on_lease() {
+    curl -sS --fail-with-body -m 60 -X POST "${auth[@]}" -H 'content-type: application/json' \
+      -d "$(printf '%s\n' "${@:2}" | jq -cRn --arg tool "$1" '{tool: $tool, args: [inputs]}')" \
+      "$leases/exec" | grep -A1 '^event: exit' | grep -q '"exitCode":0' ||
+      { echo "screenshot: $1 failed on the lease" >&2; return 1; }
+  }
+
+  case "$key" in
+  ios:*) run_on_lease simctl io "$device" screenshot --type=png "$name" ;;
+  android:*)
+    run_on_lease adb -s "$device" shell screencap -p "/sdcard/$name" &&
+      run_on_lease adb -s "$device" pull "/sdcard/$name" "$name" &&
+      run_on_lease adb -s "$device" shell rm "/sdcard/$name"
+    ;;
+  *) echo "screenshot: unsupported device $key" >&2; return 1 ;;
+  esac || return 1
+
+  curl -sS --fail-with-body -m 60 "${auth[@]}" -o "$out" "$leases/files/$name" || return 1
+  echo "Saved screenshot: $out"
+}
+
+if [[ "${1:-}" == screenshot ]]; then
+  shift
+  args=()
+  for arg in "$@"; do
+    [[ "$arg" == -* ]] && { echo "screenshot: $arg is not supported through the M1 workaround" >&2; exit 2; }
+    args+=("$arg")
+  done
+  m1_screenshot ${args[@]+"${args[@]}"}
+  exit $?
 fi
 
 exec agent-device "$@" --session "$AGENT_DEVICE_SESSION"
