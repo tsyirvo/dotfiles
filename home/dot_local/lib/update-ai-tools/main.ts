@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { Board, type Row } from "./board.ts";
 import { PI_ID, piRow, updatePi } from "./pi.ts";
 import { has, run } from "./run.ts";
@@ -27,7 +30,18 @@ const MISE_TOOLS = [
   { name: "CodeRabbit", id: "npm:coderabbit" },
   { name: "Herdr", id: "herdr" },
   { name: "RTK", id: "rtk" },
+  { name: "agent-device", id: "npm:agent-device" },
+  { name: "Simlock", id: "npm:simlock" },
 ];
+
+// The launchd plist pins the versioned Node and Simlock paths, so a Simlock
+// upgrade must install the service again. The install also restarts the
+// daemon, so it then runs the new agent-device.
+const SIMLOCK_PLIST = join(
+  homedir(),
+  "Library/LaunchAgents/com.callstack.simlock.worker.plist"
+);
+const SIMLOCK_DEPENDENCIES = ["npm:simlock", "npm:agent-device"];
 
 // These CLIs update themselves, unless mise or Homebrew owns them.
 const NATIVE_CLIS = [
@@ -81,6 +95,11 @@ const unversionedTools: UnversionedTool[] = [
     row: { name, kind: "waiting", label: "waiting" },
   }));
 
+const simlockService: Row | undefined =
+  !onlyPi && existsSync(SIMLOCK_PLIST)
+    ? { name: "Simlock service", kind: "waiting", label: "waiting" }
+    : undefined;
+
 const piVersion = miseTools.get(PI_ID);
 const pi = piVersion === undefined ? undefined : piRow(piVersion);
 
@@ -93,6 +112,7 @@ if (onlyPi && !pi) {
 
 const board = new Board([
   ...[...caskTools, ...cliTools, ...unversionedTools].map(({ row }) => row),
+  ...(simlockService ? [simlockService] : []),
   ...(pi ? [pi] : []),
 ]);
 const session = new Session(board);
@@ -180,6 +200,21 @@ try {
     upgrades: miseUpgrades,
     argv: [...MISE, "upgrade"],
   });
+
+  if (simlockService) {
+    if (SIMLOCK_DEPENDENCIES.some((id) => miseUpgrades.has(id))) {
+      board.set(simlockService, { kind: "active", label: "updating" });
+      await session.attemptRow(simlockService, async () => {
+        await run({
+          argv: ["simlock", "daemon", "install"],
+          log: "simlock-service",
+        });
+        board.set(simlockService, { kind: "success", label: "updated" });
+      });
+    } else {
+      board.set(simlockService, { kind: "idle", label: "up to date" });
+    }
+  }
 
   for (const { row, argv } of unversionedTools) {
     board.set(row, { kind: "active", label: "updating" });
