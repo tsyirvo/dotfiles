@@ -13,6 +13,7 @@ export interface Command {
   argv: string[];
   log: string;
   env?: Record<string, string>;
+  okExitCodes?: number[];
 }
 
 export class CommandError extends Error {
@@ -50,7 +51,12 @@ export async function run({ argv, log, env }: Command): Promise<void> {
   }
 }
 
-export async function read({ argv, log, env }: Command): Promise<string> {
+export async function read({
+  argv,
+  log,
+  env,
+  okExitCodes = [0],
+}: Command): Promise<string> {
   const { path, fd } = openLog(log);
   const child = Bun.spawn(argv, {
     env: { ...process.env, ...env },
@@ -59,7 +65,7 @@ export async function read({ argv, log, env }: Command): Promise<string> {
   const output = await new Response(child.stdout).text();
   const exitCode = await child.exited;
   closeSync(fd);
-  if (exitCode !== 0) {
+  if (exitCode !== 0 && (output === "" || !okExitCodes.includes(exitCode))) {
     throw new CommandError(path);
   }
   return output;
