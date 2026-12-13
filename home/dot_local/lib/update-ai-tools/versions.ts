@@ -68,6 +68,9 @@ export async function outdatedCasks(
     // Without --greedy, brew skips casks that declare auto_updates.
     argv: ["brew", "outdated", "--cask", "--greedy", "--json=v2", ...ids],
     log: "brew-outdated",
+    // brew exits 1 when a cask is outdated.
+    // On a real error, it also exits 1, with no output.
+    okExitCodes: [0, 1],
   });
   const { casks } = JSON.parse(output) as {
     casks: {
