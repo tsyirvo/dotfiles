@@ -1,0 +1,11 @@
+{
+  "name": "local",
+  "owner": { "name": "tsyirvo" },
+  "plugins": [
+    {
+      "name": "ts-lsp",
+      "source": "./plugins/ts-lsp",
+      "description": "TypeScript LSP that picks tsc --lsp on TS 7 and typescript-language-server before it"
+    }
+  ]
+}
