@@ -258,9 +258,9 @@ zed = "zed {{ worktree_path }}"
 
 # 1) Copy gitignored files (node_modules, .env.local, mise.toml, .expo, …)
 # from the main worktree so a fresh worktree is ready to work in immediately.
-# Foreground (pre-*) runs at normal priority; skip-existing makes failures retryable.
+# Blocking: a background copy is slower, and an agent could use partial folders.
 [[pre-start]]
-copy = "wt step copy-ignored"
+copy = "~/bin/wt-clone-ignored {{ primary_worktree_path }} {{ worktree_path }}"
 
 # Skip heavyweight explorations/website ignored files when copy-ignored runs,
 # regardless of which worktree's cwd it resolves its config from.
