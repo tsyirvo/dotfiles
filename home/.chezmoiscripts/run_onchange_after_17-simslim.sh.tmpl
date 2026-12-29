@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Runs `simslim watch` as a brew service, so each simulator boots slim.
-# Re-runs when the profile below changes.
+# Runs ~/bin/simslim-auto as a launch agent, so each simulator boots slim with its services on demand.
+# Re-runs when the profile, the agent or the command changes.
+# simslim-auto: {{ include "bin/executable_simslim-auto" | sha256sum }}
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
 {{ if .isMacbook -}}
@@ -10,22 +11,63 @@ if ! command -v simslim >/dev/null 2>&1; then
   exit 0
 fi
 
-# The kept daemons are the ones that StoreKit and Sign in with Apple need from the categories that stay off.
-cat > "$(brew --prefix)/etc/simslim.json" <<'JSON'
+label="com.tsyirvo.simslim-auto"
+profile="$(brew --prefix)/etc/simslim.json"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+log="$HOME/Library/Logs/simslim-auto.log"
+
+# Applies until a simulator is on demand, and to the clones of parallel tests, which never are.
+cat > "$profile" <<'JSON'
 {
   "name": "app-development",
-  "except": ["widgets", "store", "web", "photos"],
   "keep": [
-    "com.apple.akd",
-    "com.apple.appleaccountd",
+    "com.apple.apsd",
+    "com.apple.storekitd",
+    "com.apple.itunesstored",
     "com.apple.amsaccountsd",
     "com.apple.amsengagementd",
     "com.apple.amsondevicestoraged",
     "com.apple.passd",
-    "com.apple.financed"
+    "com.apple.financed",
+    "com.apple.liveactivitiesd",
+    "com.apple.chronod",
+    "com.apple.assetsd",
+    "com.apple.photoanalysisd",
+    "com.apple.akd",
+    "com.apple.swcd"
   ]
 }
 JSON
 
-brew services restart simslim
+mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+cat > "$plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$HOME/bin/simslim-auto</string>
+    <string>--profile</string>
+    <string>$profile</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>$(brew --prefix)/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>$log</string>
+  <key>StandardErrorPath</key><string>$log</string>
+</dict>
+</plist>
+PLIST
+
+# simslim's own service would run a second watch.
+brew services stop simslim >/dev/null 2>&1 || true
+launchctl bootout "gui/$UID/$label" 2>/dev/null || true
+for _ in {1..20}; do
+  launchctl print "gui/$UID/$label" >/dev/null 2>&1 || break
+  sleep 0.5
+done
+launchctl bootstrap "gui/$UID" "$plist"
 {{ end -}}

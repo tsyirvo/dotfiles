@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Slims every simulator before it boots, then puts its services on demand at its first boot.
+# `simslim watch` can only apply a fixed profile, so this follows its events and runs `simslim auto`.
+# Usage: simslim-auto [simslim watch options]
+
+simslim watch --json "$@" | while IFS= read -r event; do
+  # The other sets hold the short-lived clones of parallel tests.
+  udid="$(jq -r 'select(.event == "slimmed" and .set == "default") | .udid' <<<"$event")"
+  [ -n "$udid" ] || continue
+
+  # SpringBoard asks for liveactivitiesd once, at boot. When that request is refused, Live
+  # Activities stay invisible until the next boot, although ActivityKit reports them as active.
+  if simslim auto "$udid" --no-reboot --keep com.apple.liveactivitiesd </dev/null; then
+    echo "simslim-auto: $udid is on demand"
+  else
+    echo "simslim-auto: $udid keeps the fixed profile" >&2
+  fi
+done

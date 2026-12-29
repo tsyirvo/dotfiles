@@ -65,6 +65,11 @@ bin/agent-device-m1
 .config/agent-device/m1-token
 {{ end }}
 
+# ---- macbook-only: slims the iOS simulators ------------------------------------
+{{ if not .isMacbook }}
+bin/simslim-auto
+{{ end }}
+
 # ---- Linux-only: systemd user env (mise shims on PATH for user services) -----
 {{ if .isDarwin }}
 .config/environment.d/***
