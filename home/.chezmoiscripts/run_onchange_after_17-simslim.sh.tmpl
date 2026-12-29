@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Runs `simslim watch` as a brew service, so each simulator boots slim.
+# Re-runs when the profile below changes.
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+
+{{ if .isMacbook -}}
+if ! command -v simslim >/dev/null 2>&1; then
+  echo "17-simslim: simslim missing (10-install-packages pending?) — re-run apply" >&2
+  exit 0
+fi
+
+# The kept daemons are the ones that StoreKit and Sign in with Apple need from the categories that stay off.
+cat > "$(brew --prefix)/etc/simslim.json" <<'JSON'
+{
+  "name": "app-development",
+  "except": ["widgets", "store", "web", "photos"],
+  "keep": [
+    "com.apple.akd",
+    "com.apple.appleaccountd",
+    "com.apple.amsaccountsd",
+    "com.apple.amsengagementd",
+    "com.apple.amsondevicestoraged",
+    "com.apple.passd",
+    "com.apple.financed"
+  ]
+}
+JSON
+
+brew services restart simslim
+{{ end -}}
