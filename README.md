@@ -130,6 +130,7 @@ comment of `home/.chezmoidata/packages.yaml`.
 | tmux plugins (8 via tpm; tpm itself an external)           | tmux.conf `@plugin` lines              | `20-install-tmux-plugins` script (auto, on apply)                             |
 | Fish plugins (including Fisher itself)                     | `home/dot_config/fish/fish_plugins`    | `21-install-fish-plugins` script (on first apply and manifest changes)        |
 | SbarLua (SketchyBar Lua module, pinned commit)             | `16-sketchybar` script                 | `16-sketchybar` script (auto, on apply; also starts the brew service)         |
+| `simslim-auto` launch agent (slims simulators) and profile | `17-simslim` script, `home/bin`         | `17-simslim` script (on first apply and changes; macbook only)                |
 | `agent-usage` CLI (Claude + Codex limits, shared cache)     | `tsyirvo/pupitre` repo                 | `96-pupitre` script (on first apply; update: `bun run install-cli` in clone)  |
 
 - **Add:** one commented line in the right manifest → `chezmoi apply` installs it.
