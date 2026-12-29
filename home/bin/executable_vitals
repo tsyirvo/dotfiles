@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Shows how loaded this Mac is: CPU, memory, disk, battery and the busiest processes.
+# Usage: vitals
+
+bold='' dim='' red='' yellow='' green='' reset=''
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' yellow=$'\e[33m' green=$'\e[32m' reset=$'\e[0m'
+fi
+
+problems=()
+
+row() { # label, percent, details
+  local color=$green bar filled=$((($2 + 5) / 10))
+  ((filled > 10)) && filled=10
+  bar="$(printf '%*s' "$filled" '' | tr ' ' '#')$(printf '%*s' $((10 - filled)) '' | tr ' ' '-')"
+  case "$level" in warn) color=$yellow ;; bad) color=$red ;; esac
+  printf '%s%-8s%s %s%s %3d%%%s  %s\n' "$bold" "$1" "$reset" "$color" "$bar" "$2" "$reset" "$3"
+}
+
+# The first sample of top covers the time since boot, so only the last one is current.
+cpu="$(top -l 2 -n 0 -s 1 | awk '/^CPU usage/ {idle = $7} END {printf "%d", 100 - idle}')"
+cores="$(sysctl -n hw.ncpu)"
+load="$(sysctl -n vm.loadavg | awk '{print $2}')"
+level=ok
+((cpu >= 70)) && level=warn
+if ((cpu >= 90 || ${load%.*} >= cores * 2)); then
+  level=bad
+  problems+=("more work than the CPU can handle")
+fi
+row CPU "$cpu" "load $load on $cores cores"
+
+# The same sum as "Memory Used" in Activity Monitor: app memory, wired and compressed.
+total="$(sysctl -n hw.memsize)"
+used="$(vm_stat | awk '
+  /page size of/ {for (i = 1; i < NF; i++) if ($i == "of") size = $(i + 1)}
+  /^Anonymous pages/ {used += $NF}
+  /^Pages purgeable/ {used -= $NF}
+  /^Pages wired down/ {used += $NF}
+  /^Pages occupied by compressor/ {used += $NF}
+  END {printf "%.0f", used * size}')"
+swap="$(sysctl -n vm.swapusage | awk '{printf "%.1f", $6 / 1024}')"
+case "$(sysctl -n kern.memorystatus_vm_pressure_level)" in
+1) level=ok pressure=normal ;;
+2) level=warn pressure=high && problems+=("memory pressure is high") ;;
+*) level=bad pressure=critical && problems+=("memory pressure is critical") ;;
+esac
+row RAM $((used * 100 / total)) \
+  "$(awk -v u="$used" -v t="$total" 'BEGIN {printf "%.1f of %.0f GB", u / 2^30, t / 2^30}'), pressure $pressure, swap $swap GB"
+
+read -r disk_total disk_free < <(df -k /System/Volumes/Data | awk 'NR == 2 {print $2, $4}')
+disk=$((100 - disk_free * 100 / disk_total))
+level=ok
+((disk >= 85)) && level=warn
+((disk >= 95)) && level=bad && problems+=("the disk is almost full")
+row Disk "$disk" "$((disk_free / 1024 / 1024)) of $((disk_total / 1024 / 1024)) GB free"
+
+battery="$(pmset -g batt)"
+if [[ "$battery" =~ ([0-9]+)%\;\ ([^\;]+) ]]; then
+  charge="${BASH_REMATCH[1]}" state="${BASH_REMATCH[2]}"
+  level=ok
+  if [[ "$state" == discharging ]]; then
+    ((charge <= 30)) && level=warn
+    ((charge <= 10)) && level=bad && problems+=("the battery is almost empty")
+  fi
+  row Battery "$charge" "$state"
+fi
+
+busiest() { # ps column, awk print format, divisor
+  ps -Aceo "$1=,comm=" | awk -v f="$2" -v d="$3" '
+    {value = $1; $1 = ""; sum[substr($0, 2)] += value}
+    END {for (name in sum) printf "%.1f\t%s " f "\n", sum[name], name, sum[name] / d}' |
+    sort -rn | head -3 | cut -f2 | paste -sd, - | sed 's/,/, /g'
+}
+printf '\n%sTop CPU  %s%s\n' "$dim" "$(busiest %cpu '%.0f%%' 1)" "$reset"
+printf '%sTop RAM  %s%s\n\n' "$dim" "$(busiest rss '%.1f GB' 1048576)" "$reset"
+
+if ((${#problems[@]} == 0)); then
+  printf '%sOK%s\n' "$green" "$reset"
+else
+  printf '%sOverloaded:%s %s\n' "$red" "$reset" "$(printf '%s\n' "${problems[@]}" | paste -sd, - | sed 's/,/, /g')"
+fi
