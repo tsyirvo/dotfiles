@@ -486,7 +486,14 @@
         "CI",
         "PRs",
         "Unraid",
-        "ARM"
+        "ARM",
+        {
+          "sounds_like": [
+            "Tweaker"
+          ],
+          "term": "Tuicr"
+        },
+        "CodeRabbit"
       ],
       "vocabulary_boost": "normal"
     }
