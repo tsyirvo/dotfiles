@@ -16,15 +16,49 @@ if sys.platform != "darwin":
 source, target = sys.argv[1:]
 libc = ctypes.CDLL(None, use_errno=True)
 
-listing = subprocess.check_output([*COPY, "--dry-run", "--format", "json"], cwd=target)
-for entry in json.loads(listing)["entries"]:
-    path = entry["path"]
+
+def is_cargo_target(path):
+    root = os.path.join(source, path)
+    return os.path.exists(f"{root}/CACHEDIR.TAG") and os.path.exists(f"{root}/../Cargo.toml")
+
+
+def dependency_builds(path):
+    """The builds in a Cargo target directory that a new worktree can reuse.
+
+    Cargo builds the workspace's own crates again in each worktree. Their old
+    builds pile up to millions of files, and macOS blocks the whole disk while
+    clonefile(2) copies them.
+    """
+    metadata = subprocess.check_output(
+        ["cargo", "metadata", "--no-deps", "--offline", "--format-version", "1"],
+        cwd=os.path.dirname(os.path.join(source, path)),
+    )
+    own = {package["name"] for package in json.loads(metadata)["packages"]}
+    yield f"{path}/CACHEDIR.TAG"
+    for profile in ("debug", "release"):
+        builds = f"{path}/{profile}/build"
+        if os.path.isdir(os.path.join(source, builds)):
+            yield from (f"{builds}/{name}" for name in os.listdir(os.path.join(source, builds)) if name not in own)
+
+
+def clone(path):
     destination = os.path.join(target, path)
     if os.path.lexists(destination):
-        continue
+        return
     os.makedirs(os.path.dirname(destination), exist_ok=True)
     # Apple advises copyfile(3) for directories, but it clones file by file.
     # One clonefile(2) call on the directory is about 10 times faster.
     if libc.clonefile(os.fsencode(os.path.join(source, path)), os.fsencode(destination), CLONE_NOFOLLOW):
         sys.exit(f"Cannot clone {path}: {os.strerror(ctypes.get_errno())}")
-    print(f"Cloned {path}")
+
+
+listing = subprocess.check_output([*COPY, "--dry-run", "--format", "json"], cwd=target)
+for entry in json.loads(listing)["entries"]:
+    path = entry["path"].rstrip("/")
+    if is_cargo_target(path):
+        for build in dependency_builds(path):
+            clone(build)
+        print(f"Cloned {path}, dependency builds only")
+    else:
+        clone(path)
+        print(f"Cloned {path}")
